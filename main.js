@@ -167,21 +167,10 @@ function linkWithIcon(item, className) {
   return anchor;
 }
 
-function tagToneClass(tagText) {
-  const normalized = tagText.trim().toLowerCase();
-  let hash = 0;
-
-  for (let i = 0; i < normalized.length; i += 1) {
-    hash = (hash * 31 + normalized.charCodeAt(i)) >>> 0;
-  }
-
-  return `tag--tone-${(hash % 6) + 1}`;
-}
-
 function resourceLink(item, contextLabel) {
   const normalizedLabel = item.label.toLowerCase();
   const normalizedHref = item.href.toLowerCase();
-  const isReport = normalizedLabel.includes("report") || normalizedHref.includes(".pdf");
+  const isReport = ["report", "paper"].includes(normalizedLabel) || normalizedHref.includes(".pdf");
   const isGitHub = !isReport && (normalizedHref.includes("github.com") || normalizedLabel === "github");
   const anchor = document.createElement("a");
   anchor.className = [
@@ -314,27 +303,44 @@ function toggleSection(sectionId, hasContent) {
 }
 
 function itemTitleNode(item) {
-  const title = el("h3", item.logo ? "item-title item-title--with-logo" : "item-title");
+  const title = el("h3", "item-title", item.title);
+  if (item.accentLabel) {
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(el("span", "item-accent", item.accentLabel));
+  }
+  return title;
+}
+
+// Puts the logo in its own column so title, subtitle, and tags share one left edge.
+function cardBody(card, item) {
+  const body = el("div", "card-body");
 
   if (item.logo) {
-    const logoBadge = el(
-      "span",
-      item.logoVariant ? `item-logo-badge item-logo-badge--${item.logoVariant}` : "item-logo-badge",
-    );
+    card.classList.add("has-logo");
+    const logoBadge = el("span", "item-logo-badge");
     const logo = document.createElement("img");
-    logo.className = item.logoVariant ? `item-logo item-logo--${item.logoVariant}` : "item-logo";
+    logo.className = `item-logo item-logo--${item.logoVariant}`;
     configureImage(logo, {
       src: item.logo,
-      alt: item.logoAlt || `${item.title} logo`,
+      alt: item.logoAlt,
       width: item.logoWidth,
       height: item.logoHeight,
     });
     logoBadge.appendChild(logo);
-    title.appendChild(logoBadge);
+    card.appendChild(logoBadge);
   }
 
-  title.appendChild(el("span", "item-title__text", item.title));
-  return title;
+  card.appendChild(body);
+  return body;
+}
+
+function publicationAuthors(item) {
+  const authors = el("p", "item-subtitle");
+  const keepTogether = (text) => text.replace(/([^,]) /g, "$1\u00a0");
+  const name = keepTogether(siteData.profile.name);
+  const [before, after = ""] = keepTogether(item.authors).split(name);
+  authors.append(before, el("strong", "", name), after);
+  return authors;
 }
 
 function renderTimeline(items, targetId, secondaryKey) {
@@ -342,19 +348,20 @@ function renderTimeline(items, targetId, secondaryKey) {
 
   items.forEach((item) => {
     const card = el("article", "timeline-item");
+    const body = cardBody(card, item);
     const topline = el("div", "item-topline");
 
     topline.appendChild(itemTitleNode(item));
     topline.appendChild(el("span", "item-period", item.period));
-    card.appendChild(topline);
+    body.appendChild(topline);
 
     if (item[secondaryKey] || (secondaryKey === "organization" && item.organizationLinkLabel)) {
       const subtitleNode = timelineSubtitle(item, secondaryKey);
-      card.appendChild(subtitleNode);
+      body.appendChild(subtitleNode);
     }
 
     if (item.description) {
-      card.appendChild(el("p", "item-copy", item.description));
+      body.appendChild(el("p", "item-copy", item.description));
     }
 
     if (item.highlights?.length) {
@@ -363,15 +370,15 @@ function renderTimeline(items, targetId, secondaryKey) {
         const li = el("li", "item-list__entry", highlight);
         list.appendChild(li);
       });
-      card.appendChild(list);
+      body.appendChild(list);
     }
 
     if (item.tags?.length) {
       const tagRow = el("div", "tag-row");
       item.tags.forEach((tagText) => {
-        tagRow.appendChild(el("span", `tag ${tagToneClass(tagText)}`, tagText));
+        tagRow.appendChild(el("span", "tag", tagText));
       });
-      card.appendChild(tagRow);
+      body.appendChild(tagRow);
     }
 
     target.appendChild(card);
@@ -383,37 +390,22 @@ function renderStack(items, targetId, subtitleBuilder) {
 
   items.forEach((item) => {
     const card = el("article", targetId === "project-list" ? "project-card" : "work-card");
+    const body = cardBody(card, item);
     const topline = el("div", "item-topline");
     topline.appendChild(itemTitleNode(item));
     if (item.period) {
       topline.appendChild(el("span", "item-period", item.period));
     }
-    card.appendChild(topline);
+    body.appendChild(topline);
 
     const contentWrap = el("div", item.image ? "card-content card-content--with-media" : "card-content");
     const contentMain = el("div", "card-content__main");
 
     const subtitle = subtitleBuilder(item);
-    if (subtitle || item.accentLabel) {
-      const subtitleRow = el("div", "item-subtitle-row");
-      if (subtitle) {
-        subtitleRow.appendChild(el("p", "item-subtitle", subtitle));
-      }
-      if (item.accentLabel) {
-        subtitleRow.appendChild(el("span", "item-accent", item.accentLabel));
-      }
-      contentMain.appendChild(subtitleRow);
-    }
-
-    if (item.links?.length || item.resourceAccentLabel) {
-      const resourceRow = el("div", "resource-row");
-      item.links?.forEach((itemLink) => {
-        resourceRow.appendChild(resourceLink(itemLink, item.title));
-      });
-      if (item.resourceAccentLabel) {
-        resourceRow.appendChild(el("span", "item-accent", item.resourceAccentLabel));
-      }
-      contentMain.appendChild(resourceRow);
+    if (subtitle) {
+      contentMain.appendChild(
+        typeof subtitle === "string" ? el("p", "item-subtitle", subtitle) : subtitle,
+      );
     }
 
     if (item.description) {
@@ -432,9 +424,17 @@ function renderStack(items, targetId, subtitleBuilder) {
     if (item.tags?.length) {
       const tagRow = el("div", "tag-row");
       item.tags.forEach((tagText) => {
-        tagRow.appendChild(el("span", `tag ${tagToneClass(tagText)}`, tagText));
+        tagRow.appendChild(el("span", "tag", tagText));
       });
       contentMain.appendChild(tagRow);
+    }
+
+    if (item.links?.length) {
+      const resourceRow = el("div", "resource-row");
+      item.links.forEach((itemLink) => {
+        resourceRow.appendChild(resourceLink(itemLink, item.title));
+      });
+      contentMain.appendChild(resourceRow);
     }
 
     if (item.image) {
@@ -449,16 +449,13 @@ function renderStack(items, targetId, subtitleBuilder) {
         width: item.imageWidth,
         height: item.imageHeight,
       });
-      if (item.imagePosition) {
-        img.style.objectPosition = item.imagePosition;
-      }
       frame.appendChild(img);
       media.appendChild(frame);
       contentWrap.appendChild(media);
     }
 
     contentWrap.appendChild(contentMain);
-    card.appendChild(contentWrap);
+    body.appendChild(contentWrap);
 
     target.appendChild(card);
   });
@@ -509,7 +506,7 @@ toggleSection("experience-section", siteData.experience.length > 0);
 renderStack(
   siteData.publications,
   "publication-list",
-  (item) => `${item.authors} · ${item.venue}`,
+  publicationAuthors,
 );
 toggleSection("publication-section", siteData.publications.length > 0);
 renderStack(

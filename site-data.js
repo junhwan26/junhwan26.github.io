@@ -11,7 +11,7 @@ window.siteData = {
     bio: "",
     location: "Seoul, Republic of Korea",
     affiliation: "KAIST AI",
-    email: "junhwan26@korea.ac.kr",
+    email: "junhwan26@kaist.ac.kr",
     photo: "IMG_4909.JPG",
     photoWidth: 413,
     photoHeight: 531,
@@ -29,12 +29,6 @@ window.siteData = {
         href: "https://github.com/junhwan26",
         style: "secondary",
         icon: "github",
-      },
-      {
-        label: "Homepage",
-        href: "https://junhwan26.tistory.com/",
-        style: "secondary",
-        icon: "home",
       },
     ],
     socialLinks: [],
@@ -57,6 +51,11 @@ window.siteData = {
   education: [
     {
       title: "KAIST",
+      logo: "kaist.svg",
+      logoWidth: 300,
+      logoHeight: 300,
+      logoAlt: "KAIST logo",
+      logoVariant: "kaist",
       institution: "M.S. Program, KAIST AI",
       period: "Starting Feb 2027",
     },
@@ -84,20 +83,30 @@ window.siteData = {
   experience: [
     {
       title: "Undergraduate Research Intern (KAIRI)",
+      logo: "kaist.svg",
+      logoWidth: 300,
+      logoHeight: 300,
+      logoAlt: "KAIST logo",
+      logoVariant: "kaist",
       organizationPrefix: "",
       organizationLinkLabel: "CVLAB",
       organizationLinkUrl: "https://cvlab.kaist.ac.kr/",
       organizationSuffix: ", KAIST AI · Advisor: Professor Seungryong Kim",
-      period: "Jun 2026 - Present",
+      period: "Jan 2026 - Jan 2027",
       tags: ["Computer Vision", "RVOS", "Multimodal AI"],
     },
     {
       title: "Undergraduate Research Intern",
+      logo: "Ku.svg",
+      logoWidth: 200,
+      logoHeight: 269,
+      logoAlt: "Korea University logo",
+      logoVariant: "ku",
       organizationPrefix: "",
       organizationLinkLabel: "Universal Transfer Learning LAB",
       organizationLinkUrl: "https://utl.korea.ac.kr/",
       organizationSuffix: ", Korea University · Advisor: Professor Donghyun Kim",
-      period: "Jun 2025 - Dec 2025",
+      period: "Jan 2025 - Dec 2025",
       tags: ["Scene Graph Generation", "VLM/LLM", "Data Quality"],
     },
   ],
@@ -105,11 +114,10 @@ window.siteData = {
     {
       title: "PLAYGROUND: Progressive Layout Generation with Render-Grounded Planning",
       authors: "Jaeho Lee, Junhwan Heo, Junghyun Park, WonJun Moon, Eunju Yang, Seungho Jang, Seongchan Kim, Seungryong Kim",
-      venue: "ICLR",
-      period: "2027",
+      period: "ICLR 2027",
       links: [
         {
-          label: "arXiv",
+          label: "Paper",
           href: "https://arxiv.org/abs/2610.18865",
         },
         {
@@ -121,17 +129,30 @@ window.siteData = {
     {
       title: "AgentRVOS: Reasoning Over Object Tracks for Zero-Shot Referring Video Object Segmentation",
       authors: "Woojeong Jin*, Jaeho Lee*, Heeseong Shin, Seungho Jang, Junhwan Heo, Seungryong Kim",
-      venue: "arXiv",
-      period: "2026",
+      period: "arXiv 2026",
       links: [
         {
-          label: "arXiv",
+          label: "Paper",
           href: "https://arxiv.org/abs/2603.23489",
         },
       ],
     },
   ],
   projects: [
+    {
+      title: "Zikfit: AI Portfolio Workspace for Job Seekers",
+      subtitle: "NE:XT Contest, Korea University College of Informatics",
+      accentLabel: "Grand Prize",
+      period: "2026",
+      description: "Team project: a web service that turns students' project, club, and internship experience into job application materials. Designed and implemented its AI pipeline, from context building over 27 job roles and 70 companies to schema-validated generation with a guardrail against invented achievements.",
+      tags: ["OpenAI API", "JSON Schema", "Supabase"],
+      links: [
+        {
+          label: "Website",
+          href: "https://zikfit.vercel.app/",
+        },
+      ],
+    },
     {
       title: "Hierarchy-Constrained Product Text Classification",
       subtitle: "DATA304 Final Project Competition",
@@ -174,13 +195,12 @@ window.siteData = {
       title: "Public Mask Inventory Mobile App",
       subtitle: "",
       period: "2020",
-      image: "img.png",
-      imageWidth: 721,
-      imageHeight: 1439,
+      image: "images/maskapp.jpg",
+      imageWidth: 360,
+      imageHeight: 719,
       imageAlt: "MaskApp map screen",
       imageStyle: "phone",
-      imagePosition: "center top",
-      resourceAccentLabel: "1K+ Downloads",
+      accentLabel: "1K+ Downloads",
       description: "Developed a Kotlin Android app visualizing nearby mask stock levels from public APIs.",
       tags: ["Kotlin", "Android", "REST API"],
       links: [
