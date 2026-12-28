@@ -20,22 +20,70 @@ function el(tag, className, text) {
   return node;
 }
 
-function link(label, href, className) {
-  const anchor = el("a", className, label);
-  anchor.href = href;
-  anchor.target = href.startsWith("#") || href.startsWith("mailto:") ? "_self" : "_blank";
-  if (anchor.target === "_blank") {
-    anchor.rel = "noreferrer";
+function opensInNewTab(href) {
+  try {
+    const url = new URL(href, window.location.href);
+    return ["http:", "https:"].includes(url.protocol) && url.origin !== window.location.origin;
+  } catch {
+    return false;
   }
+}
+
+function configureLink(anchor, label, href, options = {}) {
+  const newTab = opensInNewTab(href);
+  const contextualLabel = options.accessibleLabel || label;
+
+  anchor.href = href;
+  anchor.target = newTab ? "_blank" : "_self";
+
+  if (newTab) {
+    anchor.rel = "noopener noreferrer";
+  } else {
+    anchor.removeAttribute("rel");
+  }
+
+  const accessibleLabel = newTab
+    ? `${contextualLabel} (opens in a new tab)`
+    : contextualLabel;
+
+  if (accessibleLabel !== label) {
+    anchor.setAttribute("aria-label", accessibleLabel);
+  } else {
+    anchor.removeAttribute("aria-label");
+  }
+
   return anchor;
 }
 
-function smartLink(label, href, className) {
+function link(label, href, className, options = {}) {
+  const anchor = el("a", className, label);
+  return configureLink(anchor, label, href, options);
+}
+
+function smartLink(label, href, className, options = {}) {
   if (!href) {
     return el("p", className, label);
   }
 
-  return link(label, href, className);
+  return link(label, href, className, options);
+}
+
+function configureImage(image, options) {
+  image.src = options.src;
+  image.alt = options.alt;
+  image.decoding = "async";
+  image.loading = options.loading || "lazy";
+
+  if (options.width && options.height) {
+    image.width = options.width;
+    image.height = options.height;
+  }
+
+  if (options.fetchPriority) {
+    image.fetchPriority = options.fetchPriority;
+  }
+
+  return image;
 }
 
 function richParagraphNode(paragraph) {
@@ -52,7 +100,12 @@ function richParagraphNode(paragraph) {
       return;
     }
 
-    node.appendChild(link(segment.label, segment.href, segment.className || "intro-link"));
+    node.appendChild(link(
+      segment.label,
+      segment.href,
+      segment.className || "intro-link",
+      { accessibleLabel: segment.accessibleLabel || segment.label },
+    ));
   });
 
   return node;
@@ -66,7 +119,12 @@ function timelineSubtitle(item, secondaryKey) {
       subtitle.appendChild(document.createTextNode(item.organizationPrefix));
     }
 
-    subtitle.appendChild(link(item.organizationLinkLabel, item.organizationLinkUrl, "item-subtitle-link"));
+    subtitle.appendChild(link(
+      item.organizationLinkLabel,
+      item.organizationLinkUrl,
+      "item-subtitle-link",
+      { accessibleLabel: `${item.organizationLinkLabel} for ${item.title}` },
+    ));
 
     if (item.organizationSuffix) {
       subtitle.appendChild(document.createTextNode(item.organizationSuffix));
@@ -94,11 +152,9 @@ function linkWithIcon(item, className) {
   const anchor = document.createElement("a");
   anchor.className = className;
   anchor.dataset.icon = item.icon || "";
-  anchor.href = item.href;
-  anchor.target = item.href.startsWith("#") || item.href.startsWith("mailto:") ? "_self" : "_blank";
-  if (anchor.target === "_blank") {
-    anchor.rel = "noreferrer";
-  }
+  configureLink(anchor, item.label, item.href, {
+    accessibleLabel: `${siteData.profile.name} ${item.label}`,
+  });
 
   if (item.icon) {
     const icon = document.createElement("i");
@@ -122,7 +178,7 @@ function tagToneClass(tagText) {
   return `tag--tone-${(hash % 6) + 1}`;
 }
 
-function resourceLink(item) {
+function resourceLink(item, contextLabel) {
   const normalizedLabel = item.label.toLowerCase();
   const normalizedHref = item.href.toLowerCase();
   const isReport = normalizedLabel.includes("report") || normalizedHref.includes(".pdf");
@@ -133,11 +189,9 @@ function resourceLink(item) {
     isGitHub ? "text-link--github" : "",
     isReport ? "text-link--report" : "",
   ].filter(Boolean).join(" ");
-  anchor.href = item.href;
-  anchor.target = item.href.startsWith("#") || item.href.startsWith("mailto:") ? "_self" : "_blank";
-  if (anchor.target === "_blank") {
-    anchor.rel = "noreferrer";
-  }
+  configureLink(anchor, item.label, item.href, {
+    accessibleLabel: `${item.label} for ${contextLabel}`,
+  });
 
   const icon = document.createElement("i");
   icon.className = [
@@ -158,8 +212,14 @@ function renderAvatar() {
   const avatar = document.getElementById("avatar");
   if (siteData.profile.photo) {
     const img = document.createElement("img");
-    img.src = siteData.profile.photo;
-    img.alt = siteData.profile.photoAlt || siteData.profile.name;
+    configureImage(img, {
+      src: siteData.profile.photo,
+      alt: siteData.profile.photoAlt || siteData.profile.name,
+      width: siteData.profile.photoWidth,
+      height: siteData.profile.photoHeight,
+      loading: "eager",
+      fetchPriority: "high",
+    });
     avatar.appendChild(img);
     return;
   }
@@ -202,7 +262,9 @@ function renderProfile() {
     li.appendChild(icon);
 
     if (item.href) {
-      li.appendChild(link(item.text, item.href, "meta-link"));
+      li.appendChild(link(item.text, item.href, "meta-link", {
+        accessibleLabel: `Email ${siteData.profile.name} at ${item.text}`,
+      }));
     } else {
       li.appendChild(el("span", "meta-text", item.text));
     }
@@ -218,7 +280,9 @@ function renderProfile() {
 
   const socialRow = document.getElementById("social-row");
   siteData.profile.socialLinks.forEach((item) => {
-    socialRow.appendChild(link(item.label, item.href, "pill"));
+    socialRow.appendChild(link(item.label, item.href, "pill", {
+      accessibleLabel: `${siteData.profile.name} ${item.label}`,
+    }));
   });
   socialRow.hidden = siteData.profile.socialLinks.length === 0;
 
@@ -226,11 +290,8 @@ function renderProfile() {
 }
 
 function renderIntro() {
-  const introLabel = document.querySelector("#intro-card .section-label");
   const introHeadline = document.getElementById("intro-headline");
-  introHeadline.textContent = siteData.intro.headline;
-  introHeadline.hidden = !siteData.intro.headline;
-  introLabel.hidden = !siteData.intro.headline;
+  introHeadline.textContent = siteData.intro.headline || "About";
 
   const introCopy = document.getElementById("intro-copy");
   siteData.intro.paragraphs.forEach((paragraph) => {
@@ -262,8 +323,12 @@ function itemTitleNode(item) {
     );
     const logo = document.createElement("img");
     logo.className = item.logoVariant ? `item-logo item-logo--${item.logoVariant}` : "item-logo";
-    logo.src = item.logo;
-    logo.alt = item.logoAlt || `${item.title} logo`;
+    configureImage(logo, {
+      src: item.logo,
+      alt: item.logoAlt || `${item.title} logo`,
+      width: item.logoWidth,
+      height: item.logoHeight,
+    });
     logoBadge.appendChild(logo);
     title.appendChild(logoBadge);
   }
@@ -343,7 +408,7 @@ function renderStack(items, targetId, subtitleBuilder) {
     if (item.links?.length || item.resourceAccentLabel) {
       const resourceRow = el("div", "resource-row");
       item.links?.forEach((itemLink) => {
-        resourceRow.appendChild(resourceLink(itemLink));
+        resourceRow.appendChild(resourceLink(itemLink, item.title));
       });
       if (item.resourceAccentLabel) {
         resourceRow.appendChild(el("span", "item-accent", item.resourceAccentLabel));
@@ -378,8 +443,12 @@ function renderStack(items, targetId, subtitleBuilder) {
       const frame = el("div", "card-media__frame");
       const img = document.createElement("img");
       img.className = "card-media__image";
-      img.src = item.image;
-      img.alt = item.imageAlt || item.title;
+      configureImage(img, {
+        src: item.image,
+        alt: item.imageAlt || item.title,
+        width: item.imageWidth,
+        height: item.imageHeight,
+      });
       if (item.imagePosition) {
         img.style.objectPosition = item.imagePosition;
       }
@@ -426,7 +495,9 @@ function renderContact() {
 
   const contactLink = document.getElementById("contact-link");
   contactLink.textContent = siteData.contact.emailLabel;
-  contactLink.href = siteData.contact.emailHref;
+  configureLink(contactLink, siteData.contact.emailLabel, siteData.contact.emailHref, {
+    accessibleLabel: `Email ${siteData.profile.name}`,
+  });
 }
 
 renderProfile();
