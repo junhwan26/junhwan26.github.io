@@ -270,6 +270,10 @@ img {
   line-height: 1.7;
 }
 
+.intro-copy p + p {
+  margin-top: 10px;
+}
+
 .intro-link,
 .item-subtitle-link {
   color: var(--link);

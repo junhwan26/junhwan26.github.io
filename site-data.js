@@ -37,13 +37,16 @@ window.siteData = {
     headline: "",
     paragraphs: [
       [
-        "I am an incoming M.S. student at KAIST AI, starting in February 2027, and currently a research intern there, advised by ",
+        "I am an incoming M.S. student at KAIST AI, starting in February 2027, and currently a research intern at CVLAB, advised by ",
         {
           label: "Seungryong Kim",
           href: "https://cvlab.kaist.ac.kr/",
           accessibleLabel: "Seungryong Kim at CVLAB",
         },
-        ". I received my B.S. in Data Science from Korea University in August 2026. My research explores how computer vision and multimodal AI can work together to understand visual scenes more effectively. I currently focus on referring video object segmentation and multimodal reasoning, aiming to build reliable methods for real-world settings.",
+        ". I received my B.S. in Data Science from Korea University in August 2026.",
+      ],
+      [
+        "I am broadly interested in computer vision and multimodal AI, from understanding visual scenes to generating new content.",
       ],
     ],
     focusItems: [],
